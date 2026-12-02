@@ -22,7 +22,7 @@ class JobListCreateView(generics.ListCreateAPIView):
         ).order_by('-created_at')
 
 
-class JobDetailView(generics.RetrieveUpdateDestroyAPIView):
+class JobDetailView(generics.RetrieveUpdateAPIView):
     serializer_class = JobSerializer
     permission_classes = [permissions.IsAuthenticated, IsCompany, IsJobOwner]
     queryset = Job.objects.all()
