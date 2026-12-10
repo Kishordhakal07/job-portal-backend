@@ -209,3 +209,23 @@ def test_company_without_a_profile_can_still_post_and_list_jobs(make_user, auth_
     assert created.status_code == 201
     assert listed.status_code == 200
     assert listed.data['count'] == 1
+
+
+# ---------- public detail ----------
+
+def test_public_detail_shows_open_job_without_login(api_client, company_user, make_job):
+    job = make_job(company_user.company_profile, title='Open Role')
+    response = api_client.get(reverse('job-public-detail', args=[job.pk]))
+    assert response.status_code == 200
+    assert response.data['title'] == 'Open Role'
+
+
+def test_public_detail_hides_archived_job(api_client, company_user, make_job):
+    job = make_job(company_user.company_profile, status=Job.Status.ARCHIVED)
+    assert api_client.get(reverse('job-public-detail', args=[job.pk])).status_code == 404
+
+
+def test_public_detail_hides_expired_job(api_client, company_user, make_job):
+    job = make_job(company_user.company_profile,
+                   due_date=timezone.localdate() - timedelta(days=1))
+    assert api_client.get(reverse('job-public-detail', args=[job.pk])).status_code == 404

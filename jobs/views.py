@@ -12,6 +12,15 @@ from .permissions import IsJobOwner
 from .serializers import JobSerializer
 
 
+def open_jobs():
+    return (
+        Job.objects
+        .filter(status=Job.Status.ACTIVE, due_date__gte=timezone.localdate())
+        .select_related('company')
+        .prefetch_related('categories')
+    )
+
+
 class JobListCreateView(generics.ListCreateAPIView):
     serializer_class = JobSerializer
     permission_classes = [permissions.IsAuthenticated, IsCompany]
@@ -55,10 +64,12 @@ class PublicJobListView(generics.ListAPIView):
     ordering = ['-created_at']
 
     def get_queryset(self):
-        return (
-            Job.objects
-            .filter(status=Job.Status.ACTIVE, due_date__gte=timezone.localdate())
-            .select_related('company')
-            .prefetch_related('categories')
-        )
+        return open_jobs()
 
+
+class PublicJobDetailView(generics.RetrieveAPIView):
+    serializer_class = JobSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        return open_jobs()

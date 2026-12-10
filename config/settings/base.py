@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'accounts',
     'jobs',
     'applications',
+    'corsheaders'
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
@@ -71,7 +72,9 @@ SIMPLE_JWT = {
 }
 
 MIDDLEWARE = [
+    
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -191,3 +194,8 @@ STORAGES = {
     },
 }
 
+CORS_ALLOWED_ORIGINS = [
+    'http://localhost:3000',   # Create React App / Next.js
+    'http://localhost:5173',   # Vite
+]
+CORS_ALLOW_CREDENTIALS = True
