@@ -16,6 +16,9 @@ from .serializers import RegisterSerializer, VerifyOTPSerializer
 
 from rest_framework import serializers
 
+from .utils import create_and_send_otp, can_receive_otp
+from .serializers import ResendOTPSerializer
+
 
 from .utils import create_and_send_otp
 from .models import OTP
@@ -289,3 +292,19 @@ class CompanyProfileView(generics.RetrieveUpdateAPIView):
             defaults={'company_name': self.request.user.email}
         )
         return profile
+
+
+class ResendOTPView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        serializer = ResendOTPSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email']
+        purpose = serializer.validated_data['purpose']
+
+        user = User.objects.filter(email=email).first()
+        if user and can_receive_otp(user, purpose):
+            create_and_send_otp(user, purpose)
+
+        return Response({'detail': 'If an account exists, a new code has been sent.'})
