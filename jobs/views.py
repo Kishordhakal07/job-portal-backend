@@ -18,7 +18,7 @@ class JobListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         return Job.objects.filter(
-            company=self.request.user.company_profile
+            company__user=self.request.user
         ).order_by('-created_at')
 
 
@@ -61,3 +61,4 @@ class PublicJobListView(generics.ListAPIView):
             .select_related('company')
             .prefetch_related('categories')
         )
+

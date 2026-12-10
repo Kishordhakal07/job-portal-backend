@@ -153,3 +153,59 @@ def test_public_list_does_not_run_a_query_per_job(
 
     with django_assert_max_num_queries(5):
         api_client.get(reverse('job-public-list'))
+
+
+
+# ---------- validation ----------
+
+def job_payload(**overrides):
+    data = {'title': 'Dev', 'description': 'x', 'work_type': 'wfh', 'due_date': future()}
+    data.update(overrides)
+    return data
+
+
+def test_cannot_create_job_with_past_due_date(company_client):
+    past = (timezone.localdate() - timedelta(days=1)).isoformat()
+    response = company_client.post(
+        reverse('job-list-create'), job_payload(due_date=past), format='json'
+    )
+    assert response.status_code == 400
+    assert 'due_date' in response.data
+
+
+def test_salary_min_cannot_exceed_salary_max(company_client):
+    response = company_client.post(reverse('job-list-create'), job_payload(
+        salary_min='90000', salary_max='50000', currency='npr'
+    ), format='json')
+    assert response.status_code == 400
+    assert 'salary_min' in response.data
+
+
+def test_salary_requires_a_currency(company_client):
+    response = company_client.post(reverse('job-list-create'), job_payload(
+        salary_min='1000', salary_max='2000'
+    ), format='json')
+    assert response.status_code == 400
+    assert 'currency' in response.data
+
+
+def test_patching_salary_min_above_existing_max_is_rejected(company_client, company_user, make_job):
+    job = make_job(company_user.company_profile, salary_min=1000, salary_max=2000, currency='usd')
+
+    response = company_client.patch(
+        reverse('job-detail', args=[job.pk]), {'salary_min': '5000'}, format='json'
+    )
+
+    assert response.status_code == 400
+
+
+def test_company_without_a_profile_can_still_post_and_list_jobs(make_user, auth_client):
+    user = make_user('fresh@example.com', 'company')   # note: no CompanyProfile
+    client = auth_client(user)
+
+    created = client.post(reverse('job-list-create'), job_payload(), format='json')
+    listed = client.get(reverse('job-list-create'))
+
+    assert created.status_code == 201
+    assert listed.status_code == 200
+    assert listed.data['count'] == 1
