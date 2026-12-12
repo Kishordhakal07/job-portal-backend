@@ -107,19 +107,19 @@ class RefreshView(APIView):
         except TokenError:
             return Response({'detail': 'Invalid or expired refresh token.'}, status=401)
 
-        new_access_token = str(refresh.access_token)
-
-        response = Response({'access': new_access_token}, status=200)
+        try:
+            user = User.objects.get(id=refresh['user_id'])
+        except User.DoesNotExist:
+            return Response({'detail': 'Invalid or expired refresh token.'}, status=401)
 
         try:
             refresh.blacklist()
         except AttributeError:
             pass
 
-        user_id = refresh['user_id']
-        user = User.objects.get(id=user_id)
         new_refresh = CustomTokenObtainPairSerializer.get_token(user)
 
+        response = Response({'access': str(new_refresh.access_token)}, status=200)
         response.set_cookie(
             key='refresh_token',
             value=str(new_refresh),
@@ -128,6 +128,7 @@ class RefreshView(APIView):
             samesite='Lax',
             max_age=7 * 24 * 60 * 60,
         )
+        return response
 
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
